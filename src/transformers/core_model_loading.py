@@ -673,7 +673,7 @@ class WeightRenaming(WeightTransform):
 
         if hf_quantizer is not None and self.quantization_operation is not None:
             with log_conversion_errors(
-                layer_name, conversion_errors, (len(collected_tensors), layer_name), self.quantization_operation
+                "quantizing " + "|".join(collected_tensors.keys()), conversion_errors, (len(collected_tensors), layer_name), self.quantization_operation
             ):
                 collected_tensors = self.quantization_operation.convert(
                     collected_tensors,
@@ -724,7 +724,7 @@ class WeightConverter(WeightTransform):
         collected_tensors = self.materialize_tensors()
 
         for op in self.operations:
-            with log_conversion_errors(layer_name, conversion_errors, (len(collected_tensors), layer_name), op):
+            with log_conversion_errors("|".join(collected_tensors.keys()), conversion_errors, (len(collected_tensors), layer_name), op):
                 collected_tensors = op.convert(
                     collected_tensors,
                     source_patterns=self.source_patterns,
@@ -752,7 +752,7 @@ class WeightConverter(WeightTransform):
 
         if hf_quantizer is not None and self.quantization_operation is not None:
             with log_conversion_errors(
-                layer_name, conversion_errors, (len(collected_tensors), layer_name), self.quantization_operation
+                "quantizing " + layer_name, conversion_errors, (len(collected_tensors), layer_name), self.quantization_operation
             ):
                 collected_tensors = self.quantization_operation.convert(
                     collected_tensors,
@@ -887,15 +887,16 @@ def set_param_for_module(
     else:
         if not isinstance(param_value, torch.nn.Parameter):
             if distributed_operation is not None:
-                if getattr(distributed_operation, "use_dtensor", False):
-                    param_value = DTensor.from_local(
-                        param_value,
-                        distributed_operation.device_mesh,
-                        getattr(distributed_operation, "shard", Replicate()),
-                        run_check=False,
-                        shape=ref.size(),
-                        stride=ref.stride(),
-                    )
+                pass
+                # if getattr(distributed_operation, "use_dtensor", False):
+                #     param_value = DTensor.from_local(
+                #         param_value,
+                #         distributed_operation.device_mesh,
+                #         getattr(distributed_operation, "shard", Replicate()),
+                #         run_check=False,
+                #         shape=ref.size(),
+                #         stride=ref.stride(),
+                #     )
             if param_name not in module_obj._buffers:
                 param_value = torch.nn.Parameter(param_value, requires_grad=param_value.is_floating_point())
 
